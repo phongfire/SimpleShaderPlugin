@@ -1,0 +1,21 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\source\\sceneviewex\\private\\common\\shadercompute.cpp",
+        "ProvidedModule": "",
+        "PCH": "d:\\code\\ue5\\material101\\intermediate\\build\\win64\\x64\\material101editor\\development\\unrealed\\sharedpch.unrealed.project.valapi.valexpapi.cpp20.h.pch",
+        "Includes": [
+            "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\intermediate\\build\\win64\\x64\\unrealeditor\\development\\sceneviewex\\definitions.sceneviewex.h",
+            "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\source\\sceneviewex\\private\\common\\shadercompute.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\shaderparameterstruct.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphresources.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rhi\\public\\rhitransientresourceallocator.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphparameter.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphresources.inl",
+            "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\source\\sceneviewex\\public\\commoncstype.h",
+            "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\intermediate\\build\\win64\\unrealeditor\\inc\\sceneviewex\\uht\\commoncstype.generated.h"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}

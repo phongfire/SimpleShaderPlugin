@@ -1,0 +1,33 @@
+{
+	"RemapUnityFiles": 
+	{
+		"Module.SceneViewEX.cpp.obj": [
+			"CommonCSType.gen.cpp.obj",
+			"ComputeShaderBase.gen.cpp.obj",
+			"ComputeShaderFunctionLibrary.gen.cpp.obj",
+			"DecayingActor.gen.cpp.obj",
+			"DecayingComponent.gen.cpp.obj",
+			"GenVoronoiAsyncBPCore.gen.cpp.obj",
+			"MandelbrotActor.gen.cpp.obj",
+			"MandelbrotComponent.gen.cpp.obj",
+			"SceneViewEX.init.gen.cpp.obj",
+			"SceneViewEXBPLibrary.gen.cpp.obj",
+			"SceneViewEXComponent.gen.cpp.obj",
+			"PerModuleInline.gen.cpp.obj",
+			"AnotherSceneViewEx.cpp.obj",
+			"ComputeShaderBase.cpp.obj",
+			"ComputeShaderFunctionLibrary.cpp.obj",
+			"ShaderCompute.cpp.obj",
+			"DecayingActor.cpp.obj",
+			"DecayingComponent.cpp.obj",
+			"GenerateNoiseCore.cpp.obj",
+			"GenVoronoiAsyncBPCore.cpp.obj",
+			"MandelbrotActor.cpp.obj",
+			"MandelbrotComponent.cpp.obj",
+			"SceneViewEX.cpp.obj",
+			"SceneViewEXBPLibrary.cpp.obj",
+			"SceneViewEXComponent.cpp.obj",
+			"SceneViewEXCore.cpp.obj"
+		]
+	}
+}

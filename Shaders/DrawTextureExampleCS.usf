@@ -1,0 +1,106 @@
+#include "/Engine/Public/Platform.ush"
+
+RWTexture2D<uint> OutputTexture;//一个可读写的二维纹理，存储计算结果。
+float2 TextureSize;//纹理的尺寸。
+float SimulationState;//模拟状态，通常用于时间参数。
+
+//定义了每个线程组的大小。三维线程组,每个线程处理纹理中的一个像素
+[numthreads(THREADGROUPSIZE_X,THREADGROUPSIZE_Y,THREADGROUPSIZE_Z)]
+//MainCS
+//模拟银河系的视觉效果
+//它通过多个迭代和数学运算生成颜色值，并将其写入纹理。每个线程处理纹理中的一个像素位置，生成一个丰富的动态视觉效果
+void SimulateGalaxy(uint3 ThreadId : SV_DispatchThreadID)
+{
+	//Set up some variables we are going to need
+	//纹理分辨率。
+	float2 iResolution = float2(TextureSize.x, TextureSize.y);
+	//归一化后的纹理坐标，以中心为原点。ThreadId.xy：像素坐标 [0, TextureSize.x] × [0, TextureSize.y].uv：归一化坐标 [-0.5, 0.5] × [-0.5, 0.5]，中心为原点
+	float2 uv = (ThreadId.xy / iResolution.xy) - 0.5;
+	
+	//当前的全局时间。
+	float iGlobalTime = SimulationState;
+
+	// This shader code is from www.shadertoy.com, converted to HLSL by me. If you have not checked out shadertoy yet, you REALLY should!!
+	//基于全局时间和UV坐标长度计算的时间参数t，用于产生动态效果。iGlobalTime * 0.1：基础时间推进,(0.25 + 0.05 * sin(iGlobalTime * 0.1))：随时间振荡的幅度,(length(uv.xy) + 0.07)：距离中心的径向距离，避免除零, 整体效果：中心区域旋转速度快，边缘慢
+	float t = iGlobalTime * 0.1 +
+		((0.25 + 0.05 * sin(iGlobalTime * 0.1)) / (length(uv.xy) + 0.07)) * 2.2;
+	//计算出的正弦和余弦值。
+	float si = sin(t);
+	float co = cos(t);
+	
+	//基于正弦和余弦值的2x2旋转矩阵。
+	float2x2 ma = { co, si, -si, co };
+
+	//初始化用于存储计算结果的变量 v1, v2, v3 和 变量 s。
+	float v1, v2, v3;
+	v1 = v2 = v3 = 0.0;
+
+	float s = 0.0;
+	
+	//外层循环遍历90次，每次更新变量 p。每次增加s的值，用于缩放
+	for (int i = 0; i < 90; i++)
+	{
+		//将uv缩放s倍，并应用旋转矩阵，旋转 p.xy。
+		float3 p = s * float3(uv, 0.0);
+		p.xy = mul(p.xy, ma);
+		
+		//平移p，并加入随时间变化的偏移
+		p += float3(0.22, 0.3, s - 1.5 - sin(iGlobalTime * 0.13) * 0.1);
+		
+		//内层循环迭代8次，对 p 进行变换。
+		for (int j = 0; j < 8; j++)	
+			p = abs(p) / dot(p, p) - 0.659;//这是一个分形变换公式，用于生成复杂图案.Mandelbox类型的分形迭代：abs(p)：创造对称结构./dot(p,p)：球面反演，创造重复模式,-0.659：控制分形形状的参数
+
+		//累积计算v1, v2, v3，这些值将用于颜色计算，不同的视觉效果。
+		v1 += dot(p, p) * 0.0015 * (1.8 + sin(length(uv.xy * 13.0) + 0.5 - iGlobalTime * 0.2));
+		v2 += dot(p, p) * 0.0013 * (1.5 + sin(length(uv.xy * 14.5) + 1.2 - iGlobalTime * 0.3));
+		v3 += length(p.xy * 10.0) * 0.0003;
+		
+		//在每次循环中增加，用于下一次循环的缩放。
+		s += 0.035;
+	}
+
+	//根据UV长度调整 v1, v2, v3。使中心效果明显，边缘减弱
+	float len = length(uv);
+	v1 *= lerp(0.7, 0.0, len);//从中心到边缘，从0.7渐变到0.0
+	v2 *= lerp(0.5, 0.0, len);
+	v3 *= lerp(0.9, 0.0, len);
+
+	//计算最终的颜色 col，结合v1, v2, v3以及一些时间和长度相关的调整。
+	/*红色：v3 乘以随时间振荡的亮度,绿色：(v1 + v3) 的混合，创造黄绿色调,蓝色：直接使用 v2.额外添加基于距离和亮度的颜色调整*/
+	float3 col = float3(
+		v3 * (1.5 + sin(iGlobalTime * 0.2) * 0.4),
+		(v1 + v3) * 0.3,
+		v2)
+		+ lerp(0.2, 0.0, len) * 0.85 
+		+ lerp(0.0, 0.6, v3) * 0.3;
+
+	//对颜色值进行幂运算，提高对比度
+	float3 powered = pow(abs(col), float3(1.2, 1.2, 1.2));
+	
+	//将颜色值限制在[0,1]范围内
+	float3 minimized = min(powered, 1.0);
+	
+	//最终的颜色值，包含alpha通道。
+	float4 outputColor = float4(minimized, 1.0);
+
+	// Since there are limitations on operations that can be done on certain formats when using compute shaders
+	// I elected to go with the most flexible one (UINT 32bit) and do my packing manually to simulate an R8G8B8A8_UINT format.
+	// There might be better ways to do this :)
+	
+	//打包颜色值并写入纹理
+	//手动将颜色打包成32位无符号整数，模拟R8G8B8A8_UINT格式
+	//将每个颜色分量从[0,1]映射到[0,255]，然后分别移位到相应的位置
+	/*32位布局：
+	[31:24] = A (Alpha)    = 0xFF000000
+	[23:16] = B (Blue)     = 0x00FF0000  
+	[15:8]  = G (Green)    = 0x0000FF00
+	[7:0]   = R (Red)      = 0x000000FF*/
+	uint r = outputColor.r * 255.0;
+	uint g = ((uint)(outputColor.g * 255.0)) << 8;
+	uint b = ((uint)(outputColor.b * 255.0)) << 16;
+	uint a = ((uint)(outputColor.a * 255.0)) << 24;
+	
+	//将颜色值转换为uint格式，并打包成32位整数。//将四个分量按位或合并，然后写入纹理
+	OutputTexture[ThreadId.xy] = r | g | b | a;
+}

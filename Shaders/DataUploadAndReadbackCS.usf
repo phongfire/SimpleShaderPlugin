@@ -1,0 +1,81 @@
+//包含引擎平台相关的公共头文件，定义了一些平台特定的内容。
+#include "/Engine/Public/Platform.ush"
+
+StructuredBuffer<int> InputBuffer;//一个只读的结构化缓冲区，存储输入数据。
+RWStructuredBuffer<int> OutputBuffer;//一个可读写的结构化缓冲区，存储输出结果。
+uint InputBufferLength;//输入缓冲区的长度。
+
+//组共享内存，在同一线程组内共享.用于存储中间计算结果，长度为线程组的大小。大小固定为编译时常量 THREADGROUPSIZE_X
+groupshared int ReductionGroupShared[THREADGROUPSIZE_X];
+
+//计算着色器的主函数。Simple reduce sum
+//定义了每个线程组的大小。指定线程组维度,这里使用一维线程组：THREADGROUPSIZE_X × 1 × 1
+[numthreads(THREADGROUPSIZE_X,1,1)]
+void ReduceSum(
+	uint DataIndex : SV_DispatchThreadID,//每个线程的唯一ID，全局线程ID，在整个dispatch中唯一
+	uint GIndex : SV_GroupIndex,//每个线程在组内的线程索引（0到THREADGROUPSIZE_X-1）
+	uint Gid : SV_GroupID)//每个线程组的ID，标识当前线程组
+{
+	//检查数据索引是否越界，如果越界则直接返回
+	if (DataIndex >= InputBufferLength)
+	{
+		return;
+	}
+
+	//初始化变量
+	uint ThreadGroupSize = THREADGROUPSIZE_X;//线程组的大小。
+	int Sum = InputBuffer[DataIndex];//读取输入缓冲区中当前线程对应的值
+
+	//聚合波(Wave)内的值:使用WaveActiveSum函数聚合同一个波内的所有线程的Sum值
+	//WaveActiveSum是HLSL内置函数，这是硬件加速的归约操作，非常高效，所有处于活动状态的波内线程都会得到相同的求和结果
+	//它在一个波内（通常是一个SIMD组，如32个线程）对指定变量进行求和，每个线程得到的结果是整个波的求和结果。
+	Sum = WaveActiveSum(Sum);
+
+	//聚合整个组的值
+	//接下来，我们需要在整个线程组内进行聚合。因为一个线程组可能包含多个波（例如，线程组大小为64，波大小为32，则有两个波），
+	//所以我们需要将不同波的值进一步聚合。WaveGetLaneCount()：返回波的大小（通常是32）
+	//外层循环遍历，以波的大小WaveGetLaneCount() 为步长，逐步聚合整个组的值。循环条件：当步长小于线程组大小时继续。每次迭代步长乘以波大小，实现对数级归约
+	for (uint LaneStep = WaveGetLaneCount(); LaneStep < ThreadGroupSize; LaneStep *= WaveGetLaneCount())
+	{
+		//将每个线程的Sum值存储到组共享内存中
+		ReductionGroupShared[GIndex] = Sum;
+
+		//等待组内所有线程完成存储操作.组内存屏障+同步,确保之前的所有组共享内存写入对组内其他线程可见,等待组内所有线程到达此点
+		GroupMemoryBarrierWithGroupSync();
+
+		//计算当前需要处理的线程数：我们只需要前NumLanesToProcess个线程进行下一步的聚合.NumLanesToProcess：计算当前迭代需要处理的线程数量.随着归约进行，参与计算的线程数逐渐减少
+		uint NumLanesToProcess = (ThreadGroupSize + LaneStep - 1) / LaneStep;
+
+		//如果当前线程的组内索引大于等于NumLanesToProcess，则退出循环，不参与后续聚合
+		if (GIndex >= NumLanesToProcess)
+		{
+			break;
+		}
+
+		//从组共享内存中读取指定位置的值。从组共享内存中跨步读取数据,再次使用波操作进行高效归约
+		//这里读取的是每个波的第一条通道（lane）的值（即每个波聚合后的值存储在共享内存的GIndex * WaveGetLaneCount()位置）
+		Sum = ReductionGroupShared[GIndex * WaveGetLaneCount()];
+
+		//再次聚合同一个波内的所有线程的值。
+		Sum = WaveActiveSum(Sum);
+	}
+	//写出结果,只有组内第一个线程（GIndex == 0）写入结果,每个线程组输出一个部分和到OutputBuffer[Gid]
+	// 只有组内索引为0的线程将最终聚合的结果写入输出缓冲区，位置为线程组的ID（Gid）
+	if (GIndex == 0)
+	{
+		OutputBuffer[Gid] = Sum;
+	}
+}
+/*现在，我们详细解释一下这个归约过程：
+初始化：每个线程从输入缓冲区中读取一个值。
+波内归约：使用WaveActiveSum函数，在一个波内对每个线程的值进行求和。这样，每个线程都得到了该波内所有线程值的和。
+线程组内归约：如果线程组的大小大于波的大小，那么我们需要将多个波的值进一步归约。这里使用循环和组共享内存来实现：
+首先，将每个线程的当前Sum值（已经是波内求和的结果）存入组共享内存。
+然后，同步组内所有线程，确保所有值都已经写入共享内存。
+接下来，我们只需要一部分线程（每个波的第一个线程）来读取共享内存中上一轮归约的结果（每个波一个值），然后再次进行波内归约。
+循环继续，直到处理完整个线程组。
+输出结果：每个线程组只有一个线程（组内索引0）将最终归约结果写入输出缓冲区，每个线程组输出一个值。
+
+注意：这个归约算法假设线程组的大小是波大小的整数倍，并且THREADGROUPSIZE_X是2的幂次（或者至少是波大小的整数倍）以确保正确性。
+
+这个着色器是一个典型的并行归约例子，它利用GPU的波操作和组共享内存来高效地计算求和。*/

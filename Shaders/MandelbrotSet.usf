@@ -1,0 +1,201 @@
+#include "/Engine/Public/Platform.ush"
+
+RWTexture2D<float4> TrailMap;
+
+int Width;
+int Height;
+float2 Center;
+float Zoom;
+int Iterations;
+int Mode;
+
+float4 GetColor(int steps)
+{
+    float4 Color = float4(0, 0, 0, 1);
+    int mod = steps % 100;
+    float factor = (sin(steps / 100.f) + 1) / 2;
+    
+    if (factor < 0.33f)
+    {
+        Color.x = 1.f * max(0, min(1, 1 - factor * 0.33f));
+    }
+    else if (factor < 0.66f)
+    {
+        Color.y = 1.f * max(0, min(1, 0.33f + factor * 0.33f));
+    }
+    else
+    {
+        Color.z = 1.f * max(0, min(1, factor * 0.33f));
+    }
+    return Color;
+}
+
+float4 spectral_color(float l)
+{
+    float t;
+    float4 c = float4(0.0, 0.0, 0.0, 1);
+    if ((l >= 0.00) && (l < 0.03))
+    {
+        t = (l - 0.00) / (0.03 - 0.00);
+        c.r = +(0.33 * t) - (0.20 * t * t);
+    }
+    else if ((l >= 0.03) && (l < 0.25))
+    {
+        t = (l - 0.03) / (0.25 - 0.03);
+        c.r = 0.14 - (0.13 * t * t);
+    }
+    else if ((l >= 0.48) && (l < 0.65))
+    {
+        t = (l - 0.48) / (0.65 - 0.48);
+        c.r = +(1.98 * t) - (t * t);
+    }
+    else if ((l >= 0.65) && (l < 0.83))
+    {
+        t = (l - 0.65) / (0.83 - 0.65);
+        c.r = 0.98 + (0.06 * t) - (0.40 * t * t);
+    }
+    else if ((l >= 0.83) && (l < 1.00))
+    {
+        t = (l - 0.83) / (1.00 - 0.83);
+        c.r = 0.65 - (0.84 * t) + (0.20 * t * t);
+    }
+    if ((l >= 0.05) && (l < 0.25))
+    {
+        t = (l - 0.05) / (0.25 - 0.05);
+        c.g = +(0.80 * t * t);
+    }
+    else if ((l >= 0.25) && (l < 0.63))
+    {
+        t = (l - 0.25) / (0.63 - 0.25);
+        c.g = 0.8 + (0.76 * t) - (0.80 * t * t);
+    }
+    else if ((l >= 0.61) && (l < 0.79))
+    {
+        t = (l - 0.61) / (0.79 - 0.61);
+        c.g = 0.84 - (0.84 * t);
+    }
+    if ((l >= 0.00) && (l < 0.25))
+    {
+        t = (l - 0.00) / (0.25 - 0.00);
+        c.b = +(2.20 * t) - (1.50 * t * t);
+    }
+    else if ((l >= 0.25) && (l < 0.53))
+    {
+        t = (l - 0.25) / (0.53 - 0.25);
+        c.b = 0.7 - (t) + (0.30 * t * t);
+    }
+
+    if (c.r == 0 && c.g == 0 && c.b == 0)
+    {
+        c = float4(0.06, 0, 0.05, 1);
+    }
+
+    return c;
+}
+
+[numthreads(16, 16, 1)]
+void MainCS(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < 0 || id.x >= (uint) Width || id.y < 0 || id.y >= (uint) Height)
+    {
+        return;
+    }
+    
+    bool out_of_bounds = false;
+    
+    float2 c = Center - float2((Width * Zoom) / 2.f, (Height * Zoom) / 2.f) + id.xy * Zoom;
+    float2 z = c;
+    
+    int steps = 0;
+    float color_steps = 100.f;
+    
+    for (int i = 0; i < Iterations; i++)
+    {
+        if (Mode == 0)// Formula for Z^-2
+        {
+            float d = pow(z.x, 4) + 2 * pow(z.x, 2) * pow(z.y, 2) + pow(z.y, 4);
+            if (d != 0)
+            {
+                z = float2((pow(z.x, 2) - pow(z.y, 2)) / d, -2 * z.x * z.y / d) + c;
+            }
+
+            color_steps = 5.f;
+        }
+        else if (Mode == 1)
+        {
+            float d = pow(z.x, 2) + pow(z.y, 2);
+            if (d != 0)
+            {
+                z = float2(z.x / d, -z.y / d) + c;
+            }
+            
+            color_steps = 10.f;
+        }
+        else if (Mode == 2)
+        {
+			// Formula of Z^2
+            z = float2(pow(z.x, 2) - pow(z.y, 2), 2 * z.x * z.y) + c;
+        }
+        else if (Mode == 3)
+        {
+			// Formula of Z^3
+            z = float2(pow(z.x, 3) - 3 * z.x * pow(z.y, 2), -pow(z.y, 3) + 3 * pow(z.x, 2) * z.y) + c;
+        }
+        else if (Mode == 4)
+        {
+			// Formula of Z^4
+            z = float2(pow(z.x, 4) + pow(z.y, 4) - 6 * pow(z.x, 2) * pow(z.y, 2), 4 * pow(z.x, 3) * z.y - 4 * z.x * pow(z.y, 3)) + c;
+        }
+        else if (Mode == 5)
+        {
+			// ^2 and ^3
+            z = float2(pow(z.x, 3) - 3 * z.x * pow(z.y, 2) + pow(z.x, 2) - pow(z.y, 2), -pow(z.y, 3) + 3 * pow(z.x, 2) * z.y + 2 * z.x * z.y) + c;
+        }
+        else if (Mode == 6)
+        {
+			// ^2 and ^4
+            z = float2(pow(z.x, 4) + pow(z.y, 4) - 6 * pow(z.x, 2) * pow(z.y, 2) + pow(z.x, 2) - pow(z.y, 2), 4 * pow(z.x, 3) * z.y - 4 * z.x * pow(z.y, 3) + 2 * z.x * z.y) + c;
+        }
+        else if (Mode == 7)
+        {
+			// ^3 and ^4
+            z = float2(pow(z.x, 4) + pow(z.y, 4) - 6 * pow(z.x, 2) * pow(z.y, 2) + pow(z.x, 3) - 3 * z.x * pow(z.y, 2), 4 * pow(z.x, 3) * z.y - 4 * z.x * pow(z.y, 3) - pow(z.y, 3) + 3 * pow(z.x, 2) * z.y) + c;
+        }
+        else if (Mode == 8)
+        {
+			// ^2, ^3 and ^4
+            z = float2(pow(z.x, 4) + pow(z.y, 4) - 6 * pow(z.x, 2) * pow(z.y, 2) + pow(z.x, 3) - 3 * z.x * pow(z.y, 2) + pow(z.x, 2) - pow(z.y, 2), 4 * pow(z.x, 3) * z.y - 4 * z.x * pow(z.y, 3) - pow(z.y, 3) + 3 * pow(z.x, 2) * z.y + 2 * z.x * z.y) + c;
+        }
+        else if (Mode == 9)
+        {
+			// Tricorn
+            z = float2(z.x * z.x - z.y * z.y, -2 * z.x * z.y) + c;
+        }
+        else if (Mode == 10)
+        {
+			// Burning Ship
+            z = float2(z.x * z.x - z.y * z.y, abs(2 * z.x * z.y)) + c;
+        }
+        else if (Mode == 11)
+        {
+			// Mandel diamond
+            z = float2(pow(z.x, 2) + pow(z.y, 2), 2 * z.x * z.y) + c;
+        }
+        
+        if (pow(z.x, 2) + pow(z.y, 2) > 4 && steps == 0)
+        {
+            steps = i;
+            out_of_bounds = true;
+            break;
+        }  
+    }
+    
+    if (out_of_bounds == true)
+    {
+        TrailMap[id.xy] = spectral_color(((steps + 42) / color_steps % 1));
+    }
+    else
+    {
+        TrailMap[id.xy] = 0;
+    }
+}

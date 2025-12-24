@@ -1,0 +1,48 @@
+#include "/Engine/Public/Platform.ush"
+#include "/Engine/Private/Common.ush"
+#include "/Engine/Private/ScreenPass.ush"
+#include "/Engine/Private/PostProcessCommon.ush"
+
+float4 Color;
+float2 ScreenDimensions;
+RWTexture2D<float4> OutputTexture;
+
+float random(in float2 st)
+{
+	return frac(sin(dot(st.xy,
+		float2(12.9898, 78.233)))
+		* 43758.5453123);
+}
+
+float noise(in float2 st)
+{
+	float2 i = floor(st);//向下取整
+	float2 f = frac(st);//取小数
+
+	float a = random(i);//i+(0,0)
+	float b = random(i + float2(1.0,0.0));
+	float c = random(i + float2(0.0,1.0));
+	float d = random(i+ float2(1.0,1.0));
+
+	float2 u = f * f * (3.0 - 2.0 * f);
+
+	return lerp(a,b,u.x) + (c - a) * u.y *(1 - u.x) + (c - b) * u.x * u.y;
+}
+
+[numthreads(8,8,1)]
+void MainCS(uint2 DispatchThreadId : SV_DispatchThreadID)
+{
+	if (DispatchThreadId.x >= ScreenDimensions.x ||
+		DispatchThreadId.y >= ScreenDimensions.y)
+	{
+		return;
+	}
+
+	float2 st = DispatchThreadId.xy / ScreenDimensions.xy; //映射到0，1
+
+	float2 pos = float2(st * 100.0);
+
+	float n = noise(pos);
+
+	OutputTexture[DispatchThreadId.xy] = float4(float3(n,n,n),1.0);
+}

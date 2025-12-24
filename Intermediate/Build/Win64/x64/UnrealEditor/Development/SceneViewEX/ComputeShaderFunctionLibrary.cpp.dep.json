@@ -1,0 +1,41 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\source\\sceneviewex\\private\\common\\computeshaderfunctionlibrary.cpp",
+        "ProvidedModule": "",
+        "PCH": "d:\\code\\ue5\\material101\\intermediate\\build\\win64\\x64\\material101editor\\development\\unrealed\\sharedpch.unrealed.project.valapi.valexpapi.cpp20.h.pch",
+        "Includes": [
+            "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\intermediate\\build\\win64\\x64\\unrealeditor\\development\\sceneviewex\\definitions.sceneviewex.h",
+            "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\source\\sceneviewex\\private\\common\\computeshaderfunctionlibrary.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\engine\\classes\\kismet\\kismetrenderinglibrary.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\engine\\classes\\engine\\texturerendertarget2d.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\engine\\classes\\engine\\texturerendertarget.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\intermediate\\build\\win64\\unrealeditor\\inc\\engine\\uht\\texturerendertarget.generated.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\intermediate\\build\\win64\\unrealeditor\\inc\\engine\\uht\\texturerendertarget2d.generated.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\intermediate\\build\\win64\\unrealeditor\\inc\\engine\\uht\\kismetrenderinglibrary.generated.h",
+            "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\intermediate\\build\\win64\\unrealeditor\\inc\\sceneviewex\\uht\\computeshaderfunctionlibrary.generated.h",
+            "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\source\\sceneviewex\\private\\common\\shadercompute.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\shaderparameterstruct.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphresources.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rhi\\public\\rhitransientresourceallocator.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphparameter.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphresources.inl",
+            "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\source\\sceneviewex\\public\\commoncstype.h",
+            "d:\\code\\ue5\\material101\\plugins\\sceneviewex\\intermediate\\build\\win64\\unrealeditor\\inc\\sceneviewex\\uht\\commoncstype.generated.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphutils.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphbuilder.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphblackboard.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\core\\public\\misc\\generatedtypename.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphevent.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphevent.inl",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphpass.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphparameters.inl",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphtrace.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphvalidation.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\core\\public\\experimental\\containers\\robinhoodhashtable.h",
+            "d:\\epiclibrary\\ue_5.6\\engine\\source\\runtime\\rendercore\\public\\rendergraphbuilder.inl"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}

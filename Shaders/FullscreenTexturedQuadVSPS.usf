@@ -1,0 +1,36 @@
+#include "/Engine/Public/Platform.ush"
+
+//VS
+void MainVS(
+	in float4 InPosition : ATTRIBUTE0,//输入顶点位置，绑定到ATTRIBUTE0。
+	in float2 InUV : ATTRIBUTE1,//输入顶点的UV坐标，绑定到ATTRIBUTE1。
+	out float2 OutUV : TEXCOORD0,//输出UV坐标，绑定到TEXCOORD0。
+	out float4 OutPosition : SV_POSITION)//输出顶点位置，绑定到SV_POSITION。
+{
+	OutPosition = InPosition;
+	OutUV = InUV;
+}
+
+//PS
+Texture2D<uint> ComputeShaderOutput;//从计算着色器输出的纹理。
+float4 StartColor;//用于插值计算的起始和结束颜色。
+float4 EndColor;
+float2 TextureSize;//纹理的尺寸。
+float BlendFactor;//用于混合计算的因子。
+
+void MainPS(
+	in float2 uv : TEXCOORD0,//输入的UV坐标，绑定到TEXCOORD0。
+	out float4 OutColor : SV_Target0)//输出的像素颜色，绑定到SV_Target0。
+{
+	//计算着色器的输出纹理中读取一个uint值：
+	uint packedValue = ComputeShaderOutput.Load(int3(TextureSize.x * uv.x, TextureSize.y * uv.y, 0));//ComputeShaderOutput.Load(int3(x, y, 0));使用精确整数坐标采样纹理.TextureSize.x * uv.x：将归一化UV坐标转换为像素坐标.使用Load()而不是Sample()因为这是非过滤的精确采样
+	uint r = (packedValue & 0x000000FF);//提取红色分量。
+	uint g = (packedValue & 0x0000FF00) >> 8;
+	uint b = (packedValue & 0x00FF0000) >> 16;
+	uint a = (packedValue & 0xFF000000) >> 24;
+
+	float alpha = length(uv) / length(float2(1,1));//length(uv)：计算当前UV点到原点(0,0)的欧几里得距离.length(float2(1, 1))：计算从(0,0)到(1,1)的最大可能距离 = √2 ≈ 1.414.结果：alpha 范围从中心(0,0)的0到角落(1,1)的1
+	float4 solidColorComponent = lerp(StartColor, EndColor, alpha) * (1.0 - BlendFactor);
+	float4 computeShaderComponent = float4(r,g,b,a) / 255.0 * BlendFactor;//将8位整数值[0,255]转换为浮点值[0.0, 1.0]
+	OutColor = computeShaderComponent + solidColorComponent;
+}

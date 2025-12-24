@@ -1,0 +1,38 @@
+#include "/Engine/Public/Platform.ush"
+#include "/Engine/Private/Common.ush"
+
+#define DEFAULT_GROUP_BORDER_SIZE 8
+
+#define GROUP_BORDER_SIZE (DEFAULT_GROUP_BORDER_SIZE)
+// 定义原始场景颜色纹理
+Texture2D OriginalSceneColor;
+// 定义视口矩形，包含视口的尺寸和位置
+uint4 ViewportRect;
+// 定义视口的反向尺寸，用于将视口坐标转换为UV坐标
+float2 ViewportInvSize;
+// 定义将视口UV坐标（0到1）缩放到当前场景颜色渲染目标的倍数
+float2 SceneColorUVScale;
+// 定义输出纹理，用于存储计算后的颜色值
+RWTexture2D<float4> Output;
+
+//SamplerState GlobalPointClampedSampler;
+
+[numthreads(GROUP_BORDER_SIZE,GROUP_BORDER_SIZE,1)]
+void MainCS(uint2 DispatchThreadId : SV_DispatchThreadID)
+{
+	if (any(DispatchThreadId >= ViewportRect.zw))
+	{
+		return;
+	}
+
+	float2 sampleUV = (float2(View.ViewRectMin.xy) + (DispatchThreadId + 0.5)) * ViewportInvSize;
+	//float2 sampleUV = (float2(ViewportRect.xy) + (DispatchThreadId + 0.5)) * ViewportInvSize;
+
+	sampleUV = sampleUV * SceneColorUVScale;
+
+	float4 OriginalColor = OriginalSceneColor.SampleLevel(GlobalPointClampedSampler, sampleUV, 0);
+
+	float4 OutputColor = float4(OriginalColor.z, OriginalColor.x, OriginalColor.y, OriginalColor.w);
+
+	Output[View.ViewRectMin.xy + DispatchThreadId] = OutputColor;
+}
